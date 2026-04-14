@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دليل الخدمات الإنسانية | Humanitarian Services Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container-fluid p-3 p-md-4">
+    <header class="site-header mb-4">
+      <div class="site-header__glow"></div>
+      <div class="site-header__content">
+        <div class="site-brand">
+          <div class="site-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="img">
+              <defs>
+                <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#c9fff0" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#logoGradient)" d="M32 7c-9.1 0-16.5 7.3-16.5 16.4c0 11.8 13.5 25.9 15.3 27.7a1.7 1.7 0 0 0 2.4 0c1.8-1.8 15.3-15.9 15.3-27.7C48.5 14.3 41.1 7 32 7z"/>
+              <circle cx="32" cy="23" r="8.2" fill="#1f8e88"/>
+              <path fill="#ffffff" d="M32 18.4c.8 0 1.5.7 1.5 1.5v2.1h2.1a1.5 1.5 0 0 1 0 3h-2.1v2.1a1.5 1.5 0 0 1-3 0V25h-2.1a1.5 1.5 0 0 1 0-3h2.1v-2.1c0-.8.7-1.5 1.5-1.5z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="site-kicker mb-1">منصة مجتمعية ذكية</p>
+            <h1 class="site-title mb-1">دليل الخدمات الإنسانية</h1>
+            <p class="site-title-en mb-2">Humanitarian Services Guide</p>
+            <p class="site-subtitle mb-0">اعثر على الخدمات القريبة، قيّمها بالنجوم، وتابع حالتها مباشرة.</p>
+          </div>
+        </div>
+        <div class="site-actions mt-3">
+          <button id="authToggleBtn" class="btn btn-light btn-sm" onclick="handleAuthButton()">تسجيل دخول المدير</button>
+          <div id="authStatus" class="auth-status">غير مسجل الدخول</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="row g-3 g-md-4 align-items-stretch">
+      <div class="col-md-4 col-lg-3">
+        <div class="card p-3 shadow-sm control-card h-100">
+          <h5 class="mb-3">إضافة خدمة</h5>
+          <input type="text" id="newName" class="form-control mb-2" placeholder="اسم الخدمة">
+          <select id="newType" class="form-select mb-2">
+            <option value="water">💧 مياه</option>
+            <option value="bakery">🥖 مخبز</option>
+            <option value="medical">🩺 طبي</option>
+          </select>
+          <button class="btn btn-outline-primary w-100 mb-2" onclick="locateMe()" id="locateBtn">تحديد الموقع</button>
+          <input type="hidden" id="newLat">
+          <input type="hidden" id="newLng">
+          <button class="btn btn-primary w-100" onclick="addService()">إضافة إلى الخريطة</button>
+          <hr>
+          <h6>تصفية</h6>
+          <input type="text" id="searchName" class="form-control mb-2" placeholder="ابحث باسم الخدمة" oninput="loadServices()">
+          <select id="filterType" class="form-select" onchange="loadServices()">
+            <option value="">الكل</option>
+            <option value="water">💧 مياه</option>
+            <option value="bakery">🥖 مخابز</option>
+            <option value="medical">🩺 طبي</option>
+          </select>
+          <select id="sortBy" class="form-select mt-2" onchange="loadServices()">
+            <option value="newest">الأحدث أولاً</option>
+            <option value="nearest">الأقرب إليّ</option>
+          </select>
+
+          <div id="reportsSection" class="reports-section mt-3 d-none">
+            <hr>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0">بلاغات المستخدمين</h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="loadReports()">تحديث</button>
+            </div>
+            <div id="reportsList" class="reports-list small text-muted">لا توجد بلاغات مفتوحة.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-8 col-lg-9">
+        <div id="map" class="map-shell"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="auth-modal" aria-hidden="true">
+    <div class="auth-modal__dialog">
+      <h5 class="mb-3">تسجيل دخول المدير</h5>
+      <input type="text" id="loginUsername" class="form-control mb-2" placeholder="اسم المستخدم">
+      <input type="password" id="loginPassword" class="form-control mb-2" placeholder="كلمة المرور">
+      <div class="d-flex gap-2">
+        <button class="btn btn-success flex-fill" onclick="login()">دخول</button>
+        <button class="btn btn-outline-secondary flex-fill" onclick="closeAuthModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
